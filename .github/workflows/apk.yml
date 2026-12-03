@@ -1,0 +1,23 @@
+name: APK
+on:
+  push:
+    branches: [apk]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - run: curl --fail -sSL -o app/src/main/assets/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js
+      - run: gradle --no-daemon assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Kasam.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Kasam, path: Kasam.apk }
+      - run: gh release create "v1.0-${{ github.run_number }}" Kasam.apk --target "$GITHUB_SHA" --title "Kasam 1.0" --notes "Kasam Android uygulaması"
+        env:
+          GH_TOKEN: ${{ github.token }}
